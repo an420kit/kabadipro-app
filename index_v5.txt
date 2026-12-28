@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KabadiPro — Smart Doorstep Scrap Pickup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f2f6f3;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .glass-bar {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .app-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.07);
+      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+    }
+    .phone-shell {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.14);
+      border-radius: 26px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (max-width: 767px) {
+      body.single-app-mode { background: #ffffff; }
+      body.single-app-mode .phone-shell {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        min-height: 100vh;
+      }
+    }
+    .hero-gradient { background: linear-gradient(135deg, #047857 0%, #059669 52%, #10b981 100%); }
+    .agent-gradient { background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #065f46 100%); }
+    .admin-gradient { background: linear-gradient(135deg, #111827 0%, #1f2937 100%); }
+    .otp-digit {
+      width: 44px;
+      height: 50px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 2px solid #cbd5e1;
+      transition: all 0.15s ease;
+    }
+    .pin-dot.filled {
+      background: #059669;
+      border-color: #059669;
+      transform: scale(1.1);
+    }
+    input[type="range"].weight-slider {
+      accent-color: #059669;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased single-app-mode">
+
+  <!-- OWNER-ONLY TOP BAR (Hidden for Customers & Agents) -->
+  <header id="suite-topbar" class="hidden sticky top-0 z-40 glass-bar border-b border-slate-200/80">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl hero-gradient text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="recycle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="topbar-brand" class="font-extrabold text-slate-900 tracking-tight text-base">KabadiPro</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Owner Mode
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Full Control • Customer • Pickup Agent • P&L & Google Sheets CMS</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 overflow-x-auto no-scrollbar max-w-full">
+        <button type="button" data-view="all" class="view-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Live Suite</button>
+        <button type="button" data-view="customer" class="view-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Customer</button>
+        <button type="button" data-view="agent" class="view-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Agent</button>
+        <button type="button" data-view="admin" class="view-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap">Admin</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-quick-demo" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Quick Demo
+        </button>
+        <button type="button" id="btn-owner-logout" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Lock
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="main-grid-wrap" class="max-w-md mx-auto sm:py-5 sm:px-4">
+    <div id="apps-container" class="grid grid-cols-1 gap-5 items-start">
+
+      <!-- ===================== 1. CUSTOMER APP ===================== -->
+      <section id="panel-customer" class="phone-shell">
+        <div class="hero-gradient text-white px-4 pt-4 pb-5 relative">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center">
+                <i data-lucide="leaf" class="w-5 h-5 text-emerald-100"></i>
+              </div>
+              <div>
+                <h1 id="cust-brand-title" class="font-extrabold text-base leading-tight">KabadiPro</h1>
+                <p class="text-[11px] text-emerald-100 flex items-center gap-1">
+                  <i data-lucide="map-pin" class="w-3 h-3"></i>
+                  <span id="cust-header-area">Mahesh Nagar</span>
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-lang-toggle" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-extrabold transition">
+                हिंदी
+              </button>
+              <button type="button" id="btn-cust-call-wa" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-semibold flex items-center gap-1 transition">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> <span id="t-help">Help</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Trust Strip -->
+          <div class="mt-3.5 grid grid-cols-3 gap-2">
+            <div class="bg-white/12 border border-white/15 rounded-xl px-2 py-1.5 text-center">
+              <div id="t-trust1" class="text-xs font-bold">Digital Scale</div>
+              <div id="t-trust1-sub" class="text-[10px] text-emerald-100">100% Sahi Tol</div>
+            </div>
+            <div class="bg-white/12 border border-white/15 rounded-xl px-2 py-1.5 text-center">
+              <div id="t-trust2" class="text-xs font-bold">Instant UPI</div>
+              <div id="t-trust2-sub" class="text-[10px] text-emerald-100">Cash / PhonePe</div>
+            </div>
+            <div class="bg-white/12 border border-white/15 rounded-xl px-2 py-1.5 text-center">
+              <div id="t-trust3" class="text-xs font-bold">OTP Verified</div>
+              <div id="t-trust3-sub" class="text-[10px] text-emerald-100">Safe Handover</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 flex-1 space-y-4 bg-slate-50/70">
+
+          <!-- SUB-VIEW: BOOK PICKUP -->
+          <div id="cust-view-book" class="space-y-3.5">
+            <!-- Today Top Rates -->
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span id="t-live-rates" class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-600"></i> Aaj ke Live Rates
+                </span>
+                <button type="button" data-cust-tab="rates" class="cust-tab-trigger text-[11px] font-semibold text-emerald-700 hover:underline">Sab Rates →</button>
+              </div>
+              <div id="cust-mini-rates" class="grid grid-cols-2 gap-2"></div>
+            </div>
+
+            <!-- Booking Form -->
+            <form id="customer-booking-form" class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 id="t-book-heading" class="text-sm font-extrabold text-slate-900">Book Free Doorstep Pickup</h2>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Free Visit</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label for="cust-name" id="t-lbl-name" class="block text-[11px] font-semibold text-slate-600 mb-1">Aapka Naam *</label>
+                  <input id="cust-name" type="text" required placeholder="e.g. Rohit Sharma" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label for="cust-phone" id="t-lbl-phone" class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile / WhatsApp *</label>
+                  <input id="cust-phone" type="tel" required placeholder="10-digit number" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+                </div>
+              </div>
+
+              <!-- Area -->
+              <div>
+                <label for="cust-area" id="t-lbl-area" class="block text-[11px] font-semibold text-slate-600 mb-1">Area / Colony Chunein *</label>
+                <select id="cust-area" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></select>
+                <p id="cust-area-days-note" class="text-[11px] text-emerald-700 font-medium mt-1"></p>
+              </div>
+
+              <!-- Visit Date Pills -->
+              <div>
+                <div id="t-lbl-dates" class="text-[11px] font-semibold text-slate-600 mb-1.5">Available Visit Dates</div>
+                <div id="cust-date-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+              </div>
+
+              <!-- Time Slot Pills -->
+              <div>
+                <div id="t-lbl-slots" class="text-[11px] font-semibold text-slate-600 mb-1.5">Time Slot</div>
+                <div id="cust-slot-pills" class="grid grid-cols-2 gap-2"></div>
+              </div>
+
+              <!-- Interactive RangeRuler Weight Estimator (from Kabadi-connect) -->
+              <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span id="t-lbl-ruler" class="text-[11px] font-extrabold text-emerald-900 flex items-center gap-1">
+                    <i data-lucide="scale" class="w-3.5 h-3.5 text-emerald-600"></i> Anumanit Wazan (Weight Slider)
+                  </span>
+                  <span id="ruler-kg-label" class="text-xs font-extrabold text-emerald-700 bg-white px-2 py-0.5 rounded-lg border border-emerald-200">15 kg</span>
+                </div>
+                <input id="cust-weight-slider" type="range" min="3" max="100" step="1" value="15" class="weight-slider w-full cursor-pointer" />
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-slate-600">Est. Payout Range:</span>
+                  <span id="ruler-price-range" class="font-extrabold text-emerald-800">₹180 – ₹320</span>
+                </div>
+                <div id="hazard-safety-note" class="hidden text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                  <span>Battery / E-Waste ko alag rakhein — safe certified handling hogi.</span>
+                </div>
+              </div>
+
+              <!-- Address + Auto GPS -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="cust-address" id="t-lbl-addr" class="text-[11px] font-semibold text-slate-600">Poora Pata (House / Landmark) *</label>
+                  <button type="button" id="btn-auto-gps" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold transition">
+                    <i data-lucide="locate-fixed" class="w-3 h-3"></i> Auto GPS
+                  </button>
+                </div>
+                <textarea id="cust-address" rows="2" required placeholder="House No., Street, Landmark..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></textarea>
+                <div id="gps-status-badge" class="hidden mt-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 flex items-center justify-between gap-2">
+                  <span id="gps-status-text" class="truncate font-medium"></span>
+                  <button type="button" id="btn-clear-gps" class="text-slate-400 hover:text-rose-600 font-bold">✕</button>
+                </div>
+              </div>
+
+              <!-- Scrap Note + Voice + Chips -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="cust-scrap-note" id="t-lbl-scrap" class="text-[11px] font-semibold text-slate-600">Kya Samaan Hai? (Type ya Bolkar)</label>
+                  <button type="button" id="btn-voice-scrap" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+                    <i data-lucide="mic" class="w-3 h-3 text-rose-500"></i> <span id="voice-btn-label">Bolkar Likhein</span>
+                  </button>
+                </div>
+                <div id="quick-scrap-chips" class="flex flex-wrap gap-1.5 mb-2"></div>
+                <input id="cust-scrap-note" type="text" placeholder="e.g. 15 kg Akhbar, Purana Cooler, Loha..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+
+              <!-- Payment Preference -->
+              <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70">
+                <span class="text-[11px] font-semibold text-slate-600">Payment Mode</span>
+                <div class="flex gap-1.5">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="cust-pay-mode" value="UPI" checked class="sr-only peer" />
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">UPI / GPay</span>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="cust-pay-mode" value="Cash" class="sr-only peer" />
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border border-slate-200 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Cash</span>
+                  </label>
+                </div>
+              </div>
+
+              <button type="submit" id="t-btn-submit" class="w-full py-3 rounded-xl hero-gradient hover:opacity-95 text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                <i data-lucide="truck" class="w-4 h-4"></i> Kindly Pickup My Scrap
+              </button>
+            </form>
+          </div>
+
+          <!-- SUB-VIEW: LIVE TRACKER & DIGITAL BILL -->
+          <div id="cust-view-track" class="hidden space-y-3.5">
+            <div id="cust-track-container"></div>
+          </div>
+
+          <!-- SUB-VIEW: FULL RATE CARD + ESTIMATOR -->
+          <div id="cust-view-rates" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <h2 class="text-sm font-extrabold text-slate-900">Live Rate Card & Estimator</h2>
+                  <p class="text-[11px] text-slate-500">Wazan (+/-) daal kar anumanit bill dekhein</p>
+                </div>
+                <button type="button" id="btn-reset-estimator" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">Reset</button>
+              </div>
+              <div id="rate-cat-filters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2"></div>
+              <div id="estimator-banner" class="hidden mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-semibold text-emerald-800">Estimated Payout (<span id="est-total-kg">0</span> kg)</div>
+                  <div id="est-total-amt" class="text-lg font-extrabold text-emerald-700">₹0</div>
+                </div>
+                <button type="button" id="btn-use-estimate-book" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Book With This →</button>
+              </div>
+              <div id="cust-full-rates-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-0.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer Bottom Navigation -->
+        <nav class="sticky bottom-0 bg-white border-t border-slate-200 px-3 py-2 grid grid-cols-3 gap-1">
+          <button type="button" data-cust-tab="book" class="cust-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition">
+            <i data-lucide="calendar-plus" class="w-4 h-4 mb-0.5"></i> <span id="t-nav-book">Book</span>
+          </button>
+          <button type="button" data-cust-tab="track" class="cust-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition relative">
+            <i data-lucide="navigation" class="w-4 h-4 mb-0.5"></i> <span id="t-nav-track">Track</span>
+            <span id="cust-track-dot" class="hidden absolute top-1 right-6 w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
+          <button type="button" data-cust-tab="rates" class="cust-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition">
+            <i data-lucide="indian-rupee" class="w-4 h-4 mb-0.5"></i> <span id="t-nav-rates">Rates</span>
+          </button>
+        </nav>
+
+        <!-- Discreet Single-URL Staff Login Footer (Customer Mode Only) -->
+        <div id="cust-standalone-footer" class="bg-slate-50 border-t border-slate-100 px-4 py-2 text-center text-[10px] text-slate-400">
+          Powered by <span id="footer-brand-name">KabadiPro</span> • <button type="button" id="btn-footer-staff-login" class="underline hover:text-slate-600 font-semibold">Staff / Owner Login</button>
+        </div>
+      </section>
+
+      <!-- ===================== 2. PICKUP AGENT APP ===================== -->
+      <section id="panel-agent" class="hidden phone-shell">
+        <div class="agent-gradient text-white px-4 pt-4 pb-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-200">
+                <i data-lucide="user-check" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h2 id="agent-header-name" class="font-extrabold text-sm">Sonu Kumar</h2>
+                  <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/25 text-emerald-200 text-[10px] font-bold">VERIFIED</span>
+                </div>
+                <p class="text-[11px] text-slate-300">Pickup Executive • Field App</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-agent-duty-toggle" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold flex items-center gap-1.5">
+                <span id="agent-duty-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="agent-duty-text">ON DUTY</span>
+              </button>
+              <button type="button" id="btn-agent-logout" title="Logout" class="hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold flex items-center gap-1">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/10 rounded-xl p-2">
+              <div id="agent-stat-pending" class="text-base font-extrabold">0</div>
+              <div class="text-[10px] text-slate-300">Pending</div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2">
+              <div id="agent-stat-done" class="text-base font-extrabold text-emerald-300">0</div>
+              <div class="text-[10px] text-slate-300">Completed</div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-2">
+              <div id="agent-stat-kg" class="text-base font-extrabold text-amber-300">0 kg</div>
+              <div class="text-[10px] text-slate-300">Scale Weighed</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 flex-1 space-y-3.5 bg-slate-50/70">
+          <!-- Multi-Stop Route Optimization Bar (from Kabadi-connect) -->
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Pickup Queue</h3>
+              <span id="agent-queue-count" class="text-[11px] font-semibold text-slate-500">0 jobs</span>
+            </div>
+            <a id="btn-agent-multi-route" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs transition">
+              <i data-lucide="route" class="w-3.5 h-3.5"></i> Multi-Stop Route
+            </a>
+          </div>
+          <div id="agent-jobs-list" class="space-y-2 max-h-[210px] overflow-y-auto pr-0.5"></div>
+
+          <!-- Active Job Console -->
+          <div id="agent-active-console"></div>
+        </div>
+      </section>
+
+      <!-- ===================== 3. OWNER ADMIN PANEL ===================== -->
+      <section id="panel-admin" class="hidden app-card rounded-[26px] overflow-hidden flex flex-col">
+        <div class="admin-gradient text-white px-4 pt-4 pb-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-base">Owner Admin</h2>
+                <span id="admin-sheets-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-200">Local Mode</span>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-0.5">Live P&L • Dues • CO₂ • Rates CMS • Google Sheets</p>
+            </div>
+            <button type="button" id="btn-export-csv" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel
+            </button>
+          </div>
+
+          <div class="mt-3.5 grid grid-cols-4 gap-1 bg-white/10 p-1 rounded-xl">
+            <button type="button" data-admin-tab="orders" class="admin-sub-btn px-2 py-1.5 rounded-lg text-[11px] font-bold transition">Orders</button>
+            <button type="button" data-admin-tab="areas" class="admin-sub-btn px-2 py-1.5 rounded-lg text-[11px] font-bold transition">Areas</button>
+            <button type="button" data-admin-tab="rates" class="admin-sub-btn px-2 py-1.5 rounded-lg text-[11px] font-bold transition">Rates</button>
+            <button type="button" data-admin-tab="sync" class="admin-sub-btn px-2 py-1.5 rounded-lg text-[11px] font-bold transition">Sheets</button>
+          </div>
+        </div>
+
+        <div class="p-4 flex-1 space-y-4 bg-slate-50/60">
+
+          <!-- ADMIN TAB 1: ORDERS, P&L, DUES & IMPACT -->
+          <div id="admin-tab-orders" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-white p-3 rounded-2xl border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">Customer Payout</div>
+                <div id="kpi-payout" class="text-lg font-extrabold text-slate-900 mt-0.5">₹0</div>
+                <div id="kpi-kg" class="text-[11px] text-slate-500">0 kg scale-weighed</div>
+              </div>
+              <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-200">
+                <div class="text-[11px] font-semibold text-emerald-800">Est. Net Profit</div>
+                <div id="kpi-profit" class="text-lg font-extrabold text-emerald-700 mt-0.5">₹0</div>
+                <div id="kpi-mandi" class="text-[11px] text-emerald-700">Mandi: ₹0</div>
+              </div>
+              <div class="bg-amber-50 p-2.5 rounded-2xl border border-amber-200">
+                <div class="text-[10px] font-bold text-amber-800">Pending Dues</div>
+                <div id="kpi-dues" class="text-sm font-extrabold text-amber-900">₹0</div>
+              </div>
+              <div class="bg-sky-50 p-2.5 rounded-2xl border border-sky-200">
+                <div class="text-[10px] font-bold text-sky-800">Verified CO₂e Saved</div>
+                <div id="kpi-co2" class="text-sm font-extrabold text-sky-900">0.0 kg</div>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded-2xl border border-slate-200/80">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-slate-800">Category Profit Breakdown</span>
+                <span id="kpi-order-count" class="text-[11px] font-semibold text-slate-500">0 orders</span>
+              </div>
+              <div class="relative h-36">
+                <canvas id="admin-pnl-chart"></canvas>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold text-slate-800">All Bookings & Audit Trail</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-sync-all-sheets" class="text-[11px] font-bold text-emerald-700 hover:underline flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Sync Sheet
+                  </button>
+                  <button type="button" id="btn-clear-all-orders" class="text-[11px] font-semibold text-rose-600 hover:underline">Clear</button>
+                </div>
+              </div>
+              <div id="admin-orders-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-0.5"></div>
+            </div>
+          </div>
+
+          <!-- ADMIN TAB 2: AREAS & SLOTS -->
+          <div id="admin-tab-areas" class="hidden space-y-3.5">
+            <form id="form-add-area" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-2.5">
+              <div class="text-xs font-extrabold text-slate-800">Add Area / Colony</div>
+              <input id="new-area-name" type="text" required placeholder="e.g. Sector 9, Ambala" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium" />
+              <div class="flex flex-wrap gap-1.5" id="new-area-days-checks"></div>
+              <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Add Area</button>
+            </form>
+            <div id="admin-areas-list" class="space-y-2 max-h-[210px] overflow-y-auto pr-0.5"></div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-2.5">
+              <div class="text-xs font-extrabold text-slate-800">Pickup Time Slots</div>
+              <div id="admin-slots-list" class="space-y-1.5"></div>
+              <form id="form-add-slot" class="flex gap-2">
+                <input id="new-slot-label" type="text" required placeholder="e.g. 05:00 PM - 07:00 PM" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Add</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ADMIN TAB 3: RATES & WHATSAPP -->
+          <div id="admin-tab-rates" class="hidden space-y-3.5">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">Business & WhatsApp</span>
+                <button type="button" id="btn-share-rates-wa" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold hover:bg-emerald-100">Share Rates WA</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="cfg-brand-name" class="block text-[10px] font-bold text-slate-500 mb-0.5">App / Shop Name</label>
+                  <input id="cfg-brand-name" type="text" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+                </div>
+                <div>
+                  <label for="cfg-agent-name" class="block text-[10px] font-bold text-slate-500 mb-0.5">Pickup Agent Name</label>
+                  <input id="cfg-agent-name" type="text" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+                </div>
+              </div>
+              <div>
+                <label for="cfg-owner-wa" class="block text-[10px] font-bold text-slate-500 mb-0.5">Owner WhatsApp (with 91)</label>
+                <div class="flex gap-2">
+                  <input id="cfg-owner-wa" type="text" class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+                  <button type="button" id="btn-save-biz-cfg" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Save</button>
+                </div>
+              </div>
+              <label class="flex items-center justify-between pt-1 cursor-pointer">
+                <span class="text-[11px] font-semibold text-slate-700">Auto-open WhatsApp alert on booking</span>
+                <input id="cfg-auto-wa" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded" />
+              </label>
+            </div>
+
+            <form id="form-add-rate" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-2">
+              <div class="text-xs font-extrabold text-slate-800">Add New Scrap Item</div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="new-rate-name" type="text" required placeholder="Item Name (e.g. AC Copper)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+                <select id="new-rate-cat" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
+                  <option value="Metal">Metal</option>
+                  <option value="Paper">Paper</option>
+                  <option value="Plastic">Plastic</option>
+                  <option value="Battery">Battery</option>
+                  <option value="E-Waste">E-Waste</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <input id="new-rate-buy" type="number" step="0.5" required placeholder="Buy ₹/kg" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+                <input id="new-rate-sell" type="number" step="0.5" required placeholder="Mandi ₹/kg" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs" />
+                <button type="submit" class="rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Add</button>
+              </div>
+            </form>
+
+            <div id="admin-rates-list" class="space-y-2 max-h-[240px] overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <!-- ADMIN TAB 4: GOOGLE SHEETS CMS & PIN ACCESS -->
+          <div id="admin-tab-sync" class="hidden space-y-3.5">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="sheet" class="w-4 h-4 text-emerald-600"></i> Google Sheets Live CMS + Sync
+                </span>
+                <span id="sheets-conn-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Not Connected</span>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Web App URL paste karte hi bookings Sheet mein auto-save hongi <b>aur</b> aap Sheet ke <code class="bg-slate-100 px-1 rounded">Rate Card & Config</code> tab se live rates sabhi phones par pull kar sakte ho.
+              </p>
+              <input id="cfg-sheets-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btn-save-sheets" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Save & Test Sync</button>
+                <button type="button" id="btn-pull-rates-sheet" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Pull Live Rates</button>
+              </div>
+              <button type="button" id="btn-copy-gs-script" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Copy Full Apps Script (Read + Write)</button>
+            </div>
+
+            <!-- Single-URL PIN Security -->
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 space-y-2.5">
+              <div class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4 text-emerald-600"></i> Single-Link Role PINs
+              </div>
+              <p class="text-[11px] text-slate-500">Sabke liye ek hi link hai — normal open par sirf Customer App dikhta hai. Neeche <b>Staff / Owner Login</b> se role unlock hota hai:</p>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="cfg-admin-pin" class="block text-[10px] font-bold text-slate-500 mb-0.5">Owner Admin PIN</label>
+                  <input id="cfg-admin-pin" type="password" maxlength="4" inputmode="numeric" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-mono font-bold" />
+                </div>
+                <div>
+                  <label for="cfg-agent-pin" class="block text-[10px] font-bold text-slate-500 mb-0.5">Pickup Agent PIN</label>
+                  <input id="cfg-agent-pin" type="password" maxlength="4" inputmode="numeric" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-mono font-bold" />
+                </div>
+              </div>
+              <button type="button" id="btn-save-pins" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Update PINs</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ===================== WHATSAPP MODAL ===================== -->
+  <div id="wa-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-slate-200">
+      <div class="bg-emerald-600 text-white px-4 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          <div>
+            <h3 id="wa-modal-title" class="font-extrabold text-sm">WhatsApp Booking Alert</h3>
+            <p id="wa-modal-to" class="text-[11px] text-emerald-100">To: +91 7206451307</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-wa-modal" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <pre id="wa-modal-preview" class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 text-xs text-slate-800 whitespace-pre-wrap font-sans max-h-56 overflow-y-auto leading-relaxed"></pre>
+        <div class="grid grid-cols-2 gap-2">
+          <a id="wa-link-app" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold text-center flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Open WhatsApp
+          </a>
+          <a id="wa-link-web" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="globe" class="w-3.5 h-3.5"></i> WhatsApp Web
+          </a>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-wa-copy-msg" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Copy Message</button>
+          <button type="button" id="btn-wa-copy-link" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Copy WA Link</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== UNIFIED STAFF / OWNER PIN MODAL ===================== -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="font-extrabold text-base text-slate-900">Staff / Owner Login</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Apna 4-digit PIN daalein (Agent ya Owner)</p>
+      </div>
+      <div class="flex justify-center gap-3 py-1" id="pin-dots-wrap">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <p id="pin-error-msg" class="hidden text-xs font-bold text-rose-600">Galat PIN! Dobara try karein.</p>
+      <div class="grid grid-cols-3 gap-2" id="pin-keypad"></div>
+      <button type="button" id="btn-pin-cancel" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST ===================== -->
+  <div id="toast-box" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 max-w-[90vw]">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-msg">Updated!</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'kabadipro_bestofall_v7';
+    const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    const DEFAULT_RATES = [
+      { id: 'iron_hms', name: 'Heavy Iron (Loha)', category: 'Metal', sellRate: 33.5, buyRate: 26 },
+      { id: 'iron_light', name: 'Light Iron / Patra', category: 'Metal', sellRate: 27, buyRate: 20 },
+      { id: 'steel_ss', name: 'Stainless Steel', category: 'Metal', sellRate: 50, buyRate: 40 },
+      { id: 'copper', name: 'Copper (Tamba)', category: 'Metal', sellRate: 1109, buyRate: 700 },
+      { id: 'brass', name: 'Brass (Pital)', category: 'Metal', sellRate: 850, buyRate: 450 },
+      { id: 'aluminium', name: 'Aluminium', category: 'Metal', sellRate: 220, buyRate: 150 },
+      { id: 'newspaper', name: 'Newspaper (Akhbar)', category: 'Paper', sellRate: 15, buyRate: 11 },
+      { id: 'cardboard', name: 'Cardboard (Gatta)', category: 'Paper', sellRate: 10, buyRate: 7 },
+      { id: 'plastic_mix', name: 'Mix Plastic', category: 'Plastic', sellRate: 12, buyRate: 8 },
+      { id: 'plastic_pet', name: 'PET Bottles', category: 'Plastic', sellRate: 15, buyRate: 10 },
+      { id: 'battery', name: 'Inverter Battery', category: 'Battery', sellRate: 95, buyRate: 80 }
+    ];
+
+    const DEFAULT_AREAS = [
+      { id: 'ambala_cantt', name: 'Ambala Cantt', days: [1, 4] },
+      { id: 'mahesh_nagar', name: 'Mahesh Nagar', days: [1, 3, 5] },
+      { id: 'ambala_city', name: 'Ambala City', days: [2, 5] },
+      { id: 'model_town', name: 'Model Town / Sector 7', days: [2, 4, 6] },
+      { id: 'industrial_area', name: 'Industrial Area (Cantt)', days: [1, 2, 3, 4, 5, 6] },
+      { id: 'saha_mohra', name: 'Saha & Mohra', days: [3, 6] }
+    ];
+
+    const DEFAULT_SLOTS = ['10:00 AM - 01:00 PM', '02:00 PM - 05:00 PM'];
+    const QUICK_CHIPS = ['Akhbar', 'Gatta / Carton', 'Loha / Patra', 'Mix Plastic', 'Purana Cooler', 'Inverter Battery', 'E-Waste / Copper'];
+
+    const I18N = {
+      en: {
+        langBtn: 'हिंदी',
+        help: 'Help',
+        trust1: 'Digital Scale', trust1Sub: '100% Sahi Tol',
+        trust2: 'Instant UPI', trust2Sub: 'Cash / PhonePe',
+        trust3: 'OTP Verified', trust3Sub: 'Safe Handover',
+        liveRates: 'Aaj ke Live Rates',
+        bookHeading: 'Book Free Doorstep Pickup',
+        lblName: 'Aapka Naam *', lblPhone: 'Mobile / WhatsApp *',
+        lblArea: 'Area / Colony Chunein *', lblDates: 'Available Visit Dates',
+        lblSlots: 'Time Slot', lblRuler: 'Anumanit Wazan (Weight Slider)',
+        lblAddr: 'Poora Pata (House / Landmark) *', lblScrap: 'Kya Samaan Hai? (Type ya Bolkar)',
+        btnSubmit: 'Kindly Pickup My Scrap',
+        navBook: 'Book', navTrack: 'Track', navRates: 'Rates'
+      },
+      hi: {
+        langBtn: 'EN',
+        help: 'मदद',
+        trust1: 'डिजिटल तराजू', trust1Sub: '100% सही तौल',
+        trust2: 'तुरंत भुगतान', trust2Sub: 'UPI / नकद',
+        trust3: 'OTP सुरक्षा', trust3Sub: 'पक्की रसीद',
+        liveRates: 'आज के कबाड़ रेट',
+        bookHeading: 'फ्री डोरस्टेप पिकअप बुक करें',
+        lblName: 'आपका नाम *', lblPhone: 'मोबाइल / व्हाट्सएप *',
+        lblArea: 'इलाका / कॉलोनी चुनें *', lblDates: 'उपलब्ध तारीख चुनें',
+        lblSlots: 'समय स्लॉट', lblRuler: 'अनुमानित वज़न चुनें',
+        lblAddr: 'पूरा पता (मकान नं. / पहचान) *', lblScrap: 'क्या सामान है? (लिखें या बोलें)',
+        btnSubmit: 'मेरा कबाड़ पिकअप बुक करें',
+        navBook: 'बुक करें', navTrack: 'ट्रैक', navRates: 'रेट कार्ड'
+      }
+    };
+
+    const GS_FULL_SCRIPT = `function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("Bookings") || ss.getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Timestamp", "Order ID", "Status", "Customer Name", "Mobile", "Area", "Address", "GPS Map Link", "Slot Date", "Time Slot", "OTP", "Rough Scrap", "Weighed Items", "Total Kg", "Customer Payout (INR)", "Mandi Resale (INR)", "Net Profit (INR)"]);
+  }
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([new Date(), data.code || "", data.status || "BOOKED", data.customerName || "", data.phone || "", data.areaName || "", data.address || "", (data.gps && data.gps.mapUrl) ? data.gps.mapUrl : "", data.dateStr || "", data.timeSlot || "", data.otp || "", data.roughText || "", data.weighedSummary || "", data.totalKg || 0, data.totalPayout || 0, data.totalMandi || 0, data.netProfit || 0]);
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var cfg = ss.getSheetByName("Rate Card & Config");
+  var rates = [];
+  if (cfg) {
+    var vals = cfg.getRange("A3:D13").getValues();
+    vals.forEach(function(r, idx) {
+      if (r[0]) rates.push({ id: "sheet_" + idx, name: String(r[0]), category: String(r[1] || "Metal"), buyRate: Number(r[2]) || 0, sellRate: Number(r[3]) || 0 });
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok", rates: rates })).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    const state = {
+      loggedInRole: 'customer', // customer | agent | admin
+      viewMode: 'customer', // all | customer | agent | admin
+      lang: 'en', // en | hi
+      custSubTab: 'book',
+      adminSubTab: 'orders',
+      rateCatFilter: 'All',
+      estimatorQty: {},
+      sliderKg: 15,
+      brandName: 'KabadiPro',
+      agentName: 'Sonu Kumar',
+      agentOnDuty: true,
+      ownerWhatsApp: '917206451307',
+      autoOpenWa: true,
+      sheetsUrl: '',
+      serverLive: false,
+      adminPin: '1234',
+      agentPin: '1111',
+      selectedAreaId: 'mahesh_nagar',
+      selectedDateStr: '',
+      selectedTimeSlot: DEFAULT_SLOTS[0],
+      timeSlots: [...DEFAULT_SLOTS],
+      capturedGps: null,
+      activeCustomerOrderId: null,
+      activeAgentOrderId: null,
+      rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
+      areas: JSON.parse(JSON.stringify(DEFAULT_AREAS)),
+      orders: [],
+      currentWaText: '',
+      currentWaUrl: '',
+      pinBuffer: ''
+    };
+
+    let adminChart = null;
+    let toastTimer = null;
+
+    function formatINR(val) {
+      const n = Number.isFinite(Number(val)) ? Number(val) : 0;
+      return '₹' + Math.round(n).toLocaleString('en-IN');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lang: state.lang,
+          brandName: state.brandName,
+          agentName: state.agentName,
+          agentOnDuty: state.agentOnDuty,
+          ownerWhatsApp: state.ownerWhatsApp,
+          autoOpenWa: state.autoOpenWa,
+          sheetsUrl: state.sheetsUrl,
+          adminPin: state.adminPin,
+          agentPin: state.agentPin,
+          timeSlots: state.timeSlots,
+          rates: state.rates,
+          areas: state.areas,
+          orders: state.orders,
+          selectedAreaId: state.selectedAreaId
+        }));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.lang) state.lang = p.lang;
+        if (p.brandName) state.brandName = p.brandName;
+        if (p.agentName) state.agentName = p.agentName;
+        if (typeof p.agentOnDuty === 'boolean') state.agentOnDuty = p.agentOnDuty;
+        if (p.ownerWhatsApp) state.ownerWhatsApp = p.ownerWhatsApp;
+        if (typeof p.autoOpenWa === 'boolean') state.autoOpenWa = p.autoOpenWa;
+        if (typeof p.sheetsUrl === 'string') state.sheetsUrl = p.sheetsUrl;
+        if (p.adminPin) state.adminPin = p.adminPin;
+        if (p.agentPin) state.agentPin = p.agentPin;
+        if (Array.isArray(p.timeSlots) && p.timeSlots.length) state.timeSlots = p.timeSlots;
+        if (Array.isArray(p.rates) && p.rates.length) state.rates = p.rates;
+        if (Array.isArray(p.areas) && p.areas.length) state.areas = p.areas;
+        if (Array.isArray(p.orders)) state.orders = p.orders;
+        if (p.selectedAreaId) state.selectedAreaId = p.selectedAreaId;
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const msgEl = document.getElementById('toast-msg');
+      const box = document.getElementById('toast-box');
+      if (!msgEl || !box) return;
+      msgEl.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else fallbackCopy(text, successMsg);
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(successMsg); } catch (e) { showToast('Copy nahi ho paya'); }
+      document.body.removeChild(ta);
+    }
+
+    function getBaseUrl() {
+      return window.location.protocol.startsWith('http')
+        ? window.location.origin + window.location.pathname
+        : 'https://an420kit.github.io/kabadipro-app/';
+    }
+
+    function getOrderTotals(order) {
+      let totalKg = 0, totalPayout = 0, totalMandi = 0;
+      const parts = [];
+      (order.weighedItems || []).forEach(it => {
+        const kg = Number(it.kg) || 0;
+        const buy = Number(it.buyRate) || 0;
+        const sell = Number(it.sellRate) || 0;
+        totalKg += kg;
+        totalPayout += kg * buy;
+        totalMandi += kg * sell;
+        parts.push(`${it.name} ${kg}kg @₹${buy}`);
+      });
+      return {
+        totalKg: Number(totalKg.toFixed(2)),
+        totalPayout: Math.round(totalPayout),
+        totalMandi: Math.round(totalMandi),
+        netProfit: Math.round(totalMandi - totalPayout),
+        weighedSummary: parts.join(', ')
+      };
+    }
+
+    // ============ SELF-HOSTED LIVE SERVER SYNC (VPS /api/*) ============
+    async function initLiveServerSync() {
+      const canProbe = window.location.protocol === 'https:' && !window.location.hostname.includes('github.io');
+      if (!canProbe) return;
+      try {
+        const h = await fetch('/api/health').then(r => r.json());
+        if (!h || h.status !== 'ok') return;
+        state.serverLive = true;
+        const [cfgRes, ordRes] = await Promise.all([
+          fetch('/api/config').then(r => r.json()),
+          fetch('/api/orders').then(r => r.json())
+        ]);
+        if (cfgRes && cfgRes.config) {
+          const c = cfgRes.config;
+          if (c.brandName) state.brandName = c.brandName;
+          if (c.agentName) state.agentName = c.agentName;
+          if (c.ownerWhatsApp) state.ownerWhatsApp = c.ownerWhatsApp;
+          if (Array.isArray(c.rates) && c.rates.length) state.rates = c.rates;
+          if (Array.isArray(c.areas) && c.areas.length) state.areas = c.areas;
+          if (Array.isArray(c.timeSlots) && c.timeSlots.length) state.timeSlots = c.timeSlots;
+        }
+        if (ordRes && Array.isArray(ordRes.orders)) {
+          state.orders = ordRes.orders;
+        }
+        saveState();
+        renderAll();
+      } catch (e) {}
+    }
+
+    async function pushOrderToServer(order) {
+      if (!state.serverLive) return;
+      try {
+        await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(order)
+        });
+      } catch (e) {}
+    }
+
+    async function pushConfigToServer() {
+      if (!state.serverLive) return;
+      try {
+        await fetch('/api/config', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Staff-Pin': state.adminPin },
+          body: JSON.stringify({
+            brandName: state.brandName,
+            agentName: state.agentName,
+            ownerWhatsApp: state.ownerWhatsApp,
+            autoOpenWa: state.autoOpenWa,
+            timeSlots: state.timeSlots,
+            rates: state.rates,
+            areas: state.areas
+          })
+        });
+      } catch (e) {}
+    }
+
+    // ============ GOOGLE SHEETS LIVE SYNC (WRITE + READ RATES) ============
+    async function syncOrderToGoogleSheets(order, silent = false) {
+      pushOrderToServer(order);
+      const url = (state.sheetsUrl || '').trim();
+      if (!url || !url.startsWith('https://')) return false;
+      const t = getOrderTotals(order);
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            code: order.code,
+            status: order.paymentStatus === 'PENDING_DUE' ? 'COMPLETED (DUE)' : order.status,
+            customerName: order.customerName,
+            phone: order.phone,
+            areaName: order.areaName,
+            address: order.address,
+            gps: order.gps || null,
+            dateStr: order.dateStr,
+            timeSlot: order.timeSlot,
+            otp: order.otp,
+            roughText: order.roughText || '',
+            weighedSummary: t.weighedSummary,
+            totalKg: t.totalKg,
+            totalPayout: t.totalPayout,
+            totalMandi: t.totalMandi,
+            netProfit: t.netProfit
+          })
+        });
+        order.sheetSynced = true;
+        saveState();
+        if (!silent) showToast(`Order ${order.code} Google Sheet mein sync ho gaya!`);
+        renderAdminOrders();
+        return true;
+      } catch (e) {
+        if (!silent) showToast('Sheet sync error — Web App URL check karein');
+        return false;
+      }
+    }
+
+    async function pullLiveRatesFromSheet(silent = false) {
+      const url = (state.sheetsUrl || '').trim();
+      if (!url || !url.startsWith('https://')) {
+        if (!silent) showToast('Pehle valid Google Sheets Web App URL save karein');
+        return;
+      }
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && Array.isArray(data.rates) && data.rates.length) {
+          state.rates = data.rates;
+          saveState();
+          renderAll();
+          if (!silent) showToast(`${data.rates.length} live rates Google Sheet se update ho gaye!`);
+        } else if (!silent) {
+          showToast('Sheet se rates nahi mile — doGet() deploy check karein');
+        }
+      } catch (e) {
+        if (!silent) showToast('Live pull ke liye Apps Script mein doGet() deploy karein');
+      }
+    }
+
+    // ============ WHATSAPP HELPERS ============
+    function formatWaPhone(d) {
+      const clean = String(d || '').replace(/[^0-9]/g, '');
+      return clean.length === 10 ? '91' + clean : clean;
+    }
+
+    function openWhatsAppModal(title, phoneDigits, messageText) {
+      const fullPhone = formatWaPhone(phoneDigits);
+      const encoded = encodeURIComponent(messageText);
+      const waAppUrl = `https://wa.me/${fullPhone}?text=${encoded}`;
+      const waWebUrl = `https://web.whatsapp.com/send?phone=${fullPhone}&text=${encoded}`;
+      state.currentWaText = messageText;
+      state.currentWaUrl = waAppUrl;
+      document.getElementById('wa-modal-title').textContent = title;
+      document.getElementById('wa-modal-to').textContent = `To: +${fullPhone}`;
+      document.getElementById('wa-modal-preview').textContent = messageText;
+      document.getElementById('wa-link-app').href = waAppUrl;
+      document.getElementById('wa-link-web').href = waWebUrl;
+      document.getElementById('wa-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function buildOwnerBookingWaMessage(order) {
+      const gpsLine = order.gps && order.gps.mapUrl ? `\n📍 *Live GPS:* ${order.gps.mapUrl}` : '';
+      return `♻️ *NEW PICKUP — ${state.brandName}*\n━━━━━━━━━━━━━━━━━━\n🆔 *Order:* ${order.code}\n👤 *Customer:* ${order.customerName}\n📞 *Mobile:* ${order.phone}\n🏘️ *Area:* ${order.areaName}\n🏠 *Address:* ${order.address}${gpsLine}\n📅 *Slot:* ${order.dateStr} (${order.timeSlot})\n⚖️ *Est. Weight:* ~${order.estKg || 15} kg\n📦 *Scrap:* ${order.roughText || 'Household Scrap'}\n💳 *Pay Mode:* ${order.payMode || 'UPI'}\n🔐 *Handover OTP:* *${order.otp}*`;
+    }
+
+    function buildDigitalBillWaMessage(order) {
+      const t = getOrderTotals(order);
+      const lines = (order.weighedItems || []).map(it =>
+        `• ${it.name}: ${it.kg} kg × ₹${it.buyRate} = *₹${Math.round(it.kg * it.buyRate)}*`
+      ).join('\n');
+      const co2 = (t.totalKg * 1.45).toFixed(1);
+      const payLabel = order.paymentStatus === 'PENDING_DUE' ? 'PENDING DUE' : `PAID (${order.payMode || 'UPI'})`;
+      return `🧾 *DIGITAL PARCHI — ${state.brandName}*\n━━━━━━━━━━━━━━━━━━\n🆔 *Ref:* ${order.code} (${order.dateStr})\n👤 *Customer:* ${order.customerName}\n🚚 *Executive:* ${state.agentName}\n\n${lines}\n━━━━━━━━━━━━━━━━━━\n⚖️ *Verified Weight:* ${t.totalKg} kg\n💰 *Total (${payLabel}):* *${formatINR(t.totalPayout)}*\n🌱 *CO₂e Saved:* ~${co2} kg\n\nBook again: ${getBaseUrl()}`;
+    }
+
+    // ============ UNIFIED STAFF / OWNER PIN LOGIN ============
+    function openStaffPinLogin() {
+      state.pinBuffer = '';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      updatePinDots();
+      document.getElementById('pin-modal').classList.remove('hidden');
+    }
+
+    function logoutToCustomer() {
+      state.loggedInRole = 'customer';
+      state.viewMode = 'customer';
+      renderAll();
+      showToast('Customer mode par lock ho gaya');
+    }
+
+    function updatePinDots() {
+      document.querySelectorAll('#pin-dots-wrap .pin-dot').forEach((d, idx) => {
+        d.classList.toggle('filled', idx < state.pinBuffer.length);
+      });
+    }
+
+    function handlePinKey(key) {
+      if (key === 'clear') { state.pinBuffer = ''; document.getElementById('pin-error-msg').classList.add('hidden'); updatePinDots(); return; }
+      if (key === 'back') { state.pinBuffer = state.pinBuffer.slice(0, -1); updatePinDots(); return; }
+      if (state.pinBuffer.length >= 4) return;
+      state.pinBuffer += key;
+      updatePinDots();
+      if (state.pinBuffer.length === 4) {
+        if (state.pinBuffer === state.adminPin) {
+          state.loggedInRole = 'admin';
+          state.viewMode = 'all';
+          document.getElementById('pin-modal').classList.add('hidden');
+          showToast('Owner Admin unlocked — poora system active hai!');
+          renderAll();
+        } else if (state.pinBuffer === state.agentPin) {
+          state.loggedInRole = 'agent';
+          state.viewMode = 'agent';
+          document.getElementById('pin-modal').classList.add('hidden');
+          showToast('Pickup Agent App unlocked!');
+          renderAll();
+        } else {
+          document.getElementById('pin-error-msg').classList.remove('hidden');
+          setTimeout(() => { state.pinBuffer = ''; updatePinDots(); }, 450);
+        }
+      }
+    }
+
+    function buildPinKeypad() {
+      const pad = document.getElementById('pin-keypad');
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'];
+      pad.innerHTML = keys.map(k => `<button type="button" data-pin-key="${k}" class="h-12 rounded-2xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 font-extrabold text-base text-slate-800 transition active:scale-95">${k === 'clear' ? 'C' : (k === 'back' ? '⌫' : k)}</button>`).join('');
+      pad.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => handlePinKey(btn.dataset.pinKey)));
+    }
+
+    // ============ LANGUAGE (EN / HI) ============
+    function applyLanguage() {
+      const t = I18N[state.lang] || I18N.en;
+      document.getElementById('btn-lang-toggle').textContent = t.langBtn;
+      document.getElementById('t-help').textContent = t.help;
+      document.getElementById('t-trust1').textContent = t.trust1;
+      document.getElementById('t-trust1-sub').textContent = t.trust1Sub;
+      document.getElementById('t-trust2').textContent = t.trust2;
+      document.getElementById('t-trust2-sub').textContent = t.trust2Sub;
+      document.getElementById('t-trust3').textContent = t.trust3;
+      document.getElementById('t-trust3-sub').textContent = t.trust3Sub;
+      document.getElementById('t-book-heading').textContent = t.bookHeading;
+      document.getElementById('t-lbl-name').textContent = t.lblName;
+      document.getElementById('t-lbl-phone').textContent = t.lblPhone;
+      document.getElementById('t-lbl-area').textContent = t.lblArea;
+      document.getElementById('t-lbl-dates').textContent = t.lblDates;
+      document.getElementById('t-lbl-slots').textContent = t.lblSlots;
+      document.getElementById('t-lbl-addr').textContent = t.lblAddr;
+      document.getElementById('t-lbl-scrap').textContent = t.lblScrap;
+      document.getElementById('t-nav-book').textContent = t.navBook;
+      document.getElementById('t-nav-track').textContent = t.navTrack;
+      document.getElementById('t-nav-rates').textContent = t.navRates;
+      document.getElementById('t-btn-submit').innerHTML = `<i data-lucide="truck" class="w-4 h-4"></i> ${t.btnSubmit}`;
+    }
+
+    function updateWeightRulerUI() {
+      const kg = Number(state.sliderKg) || 15;
+      document.getElementById('ruler-kg-label').textContent = `${kg} kg`;
+      const low = Math.round(kg * 12);
+      const high = Math.round(kg * 26);
+      document.getElementById('ruler-price-range').textContent = `${formatINR(low)} – ${formatINR(high)}`;
+      const note = (document.getElementById('cust-scrap-note').value || '').toLowerCase();
+      const isHazard = note.includes('battery') || note.includes('e-waste') || note.includes('crt') || note.includes('tv');
+      document.getElementById('hazard-safety-note').classList.toggle('hidden', !isHazard);
+    }
+
+    function getUpcomingVisitDates(area) {
+      const dates = [];
+      const today = new Date();
+      for (let i = 0; i < 14 && dates.length < 5; i++) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        if (area && area.days.includes(d.getDay())) {
+          const label = i === 0 ? 'Today' : (i === 1 ? 'Tomorrow' : DAY_NAMES[d.getDay()]);
+          dates.push({ label, shortDate: `${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`, dateStr: `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} (${DAY_NAMES[d.getDay()]})` });
+        }
+      }
+      if (!dates.length) {
+        const d = new Date();
+        dates.push({ label: 'Today', shortDate: `${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`, dateStr: `${d.getDate()} ${MONTH_NAMES[d.getMonth()]}` });
+      }
+      return dates;
+    }
+
+    // ============ RENDER LAYOUT ============
+    function renderLayout() {
+      const isOwner = state.loggedInRole === 'admin';
+      const isAgentOnly = state.loggedInRole === 'agent';
+      const isCustomerOnly = state.loggedInRole === 'customer';
+
+      if (isCustomerOnly) state.viewMode = 'customer';
+      if (isAgentOnly) state.viewMode = 'agent';
+
+      document.getElementById('suite-topbar').classList.toggle('hidden', !isOwner);
+      document.getElementById('cust-standalone-footer').classList.toggle('hidden', !isCustomerOnly);
+      document.getElementById('btn-agent-logout').classList.toggle('hidden', !isAgentOnly);
+      document.body.classList.toggle('single-app-mode', !isOwner || state.viewMode !== 'all');
+
+      document.getElementById('topbar-brand').textContent = state.brandName;
+      document.getElementById('cust-brand-title').textContent = state.brandName;
+      document.getElementById('footer-brand-name').textContent = state.brandName;
+      document.getElementById('agent-header-name').textContent = state.agentName;
+
+      document.querySelectorAll('.view-tab-btn').forEach(btn => {
+        const active = btn.dataset.view === state.viewMode;
+        btn.className = `view-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+          active ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+
+      const wrap = document.getElementById('main-grid-wrap');
+      const grid = document.getElementById('apps-container');
+      const pCust = document.getElementById('panel-customer');
+      const pAgent = document.getElementById('panel-agent');
+      const pAdmin = document.getElementById('panel-admin');
+
+      if (isOwner && state.viewMode === 'all') {
+        wrap.className = 'max-w-[1440px] mx-auto px-3 sm:px-5 py-4 sm:py-6';
+        grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start';
+        pCust.className = 'lg:col-span-4 phone-shell';
+        pAgent.className = 'lg:col-span-4 phone-shell';
+        pAdmin.className = 'lg:col-span-4 app-card rounded-[26px] overflow-hidden flex flex-col';
+      } else {
+        wrap.className = !isOwner ? 'max-w-md mx-auto sm:py-5 sm:px-4' : 'max-w-xl mx-auto px-3 sm:px-5 py-4 sm:py-6';
+        grid.className = 'grid grid-cols-1 gap-5';
+        pCust.className = state.viewMode === 'customer' ? 'phone-shell' : 'hidden';
+        pAgent.className = state.viewMode === 'agent' ? 'phone-shell' : 'hidden';
+        pAdmin.className = state.viewMode === 'admin' ? 'app-card rounded-[26px] overflow-hidden flex flex-col' : 'hidden';
+      }
+    }
+
+    // ============ RENDER CUSTOMER APP ============
+    function renderCustomerApp() {
+      applyLanguage();
+      ['book', 'track', 'rates'].forEach(t => document.getElementById(`cust-view-${t}`).classList.toggle('hidden', state.custSubTab !== t));
+      document.querySelectorAll('.cust-nav-btn').forEach(btn => {
+        const active = btn.dataset.custTab === state.custSubTab;
+        btn.className = `cust-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[11px] font-bold transition relative ${
+          active ? 'text-emerald-700 bg-emerald-50' : 'text-slate-500 hover:text-slate-800'
+        }`;
+      });
+
+      const activeOrd = state.orders.find(o => o.id === state.activeCustomerOrderId) || state.orders[0];
+      document.getElementById('cust-track-dot').classList.toggle('hidden', !activeOrd);
+
+      document.getElementById('cust-mini-rates').innerHTML = state.rates.slice(0, 4).map(r => `
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl px-2.5 py-2 border border-slate-100">
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold text-slate-800 truncate">${escapeHtml(r.name)}</div>
+            <div class="text-[10px] text-slate-400">${escapeHtml(r.category)}</div>
+          </div>
+          <span class="text-xs font-extrabold text-emerald-700 shrink-0 ml-1">₹${r.buyRate}/kg</span>
+        </div>
+      `).join('');
+
+      const areaSel = document.getElementById('cust-area');
+      if (!state.areas.some(a => a.id === state.selectedAreaId) && state.areas.length) state.selectedAreaId = state.areas[0].id;
+      areaSel.innerHTML = state.areas.map(a => `<option value="${a.id}" ${a.id === state.selectedAreaId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+      const selArea = state.areas.find(a => a.id === state.selectedAreaId) || state.areas[0];
+      document.getElementById('cust-header-area').textContent = selArea ? selArea.name : 'Ambala';
+      document.getElementById('cust-area-days-note').textContent = selArea ? `Visit Days: ${selArea.days.map(d => DAY_NAMES[d]).join(', ')}` : '';
+
+      const dates = getUpcomingVisitDates(selArea);
+      if (!dates.some(d => d.dateStr === state.selectedDateStr)) state.selectedDateStr = dates[0].dateStr;
+      document.getElementById('cust-date-pills').innerHTML = dates.map(d => {
+        const active = d.dateStr === state.selectedDateStr;
+        return `<button type="button" data-date-str="${escapeHtml(d.dateStr)}" class="date-pill shrink-0 px-3 py-1.5 rounded-xl border text-left transition ${
+          active ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'
+        }"><div class="text-[10px] font-semibold opacity-80">${d.label}</div><div class="text-xs font-extrabold">${d.shortDate}</div></button>`;
+      }).join('');
+      document.querySelectorAll('.date-pill').forEach(btn => btn.addEventListener('click', () => { state.selectedDateStr = btn.dataset.dateStr; renderCustomerApp(); }));
+
+      if (!state.timeSlots.includes(state.selectedTimeSlot) && state.timeSlots.length) state.selectedTimeSlot = state.timeSlots[0];
+      document.getElementById('cust-slot-pills').innerHTML = state.timeSlots.map(sl => {
+        const active = sl === state.selectedTimeSlot;
+        return `<button type="button" data-slot="${escapeHtml(sl)}" class="slot-pill px-2.5 py-2 rounded-xl border text-[11px] font-bold transition ${
+          active ? 'bg-emerald-50 text-emerald-800 border-emerald-500' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+        }">${escapeHtml(sl)}</button>`;
+      }).join('');
+      document.querySelectorAll('.slot-pill').forEach(btn => btn.addEventListener('click', () => { state.selectedTimeSlot = btn.dataset.slot; renderCustomerApp(); }));
+
+      document.getElementById('quick-scrap-chips').innerHTML = QUICK_CHIPS.map(ch =>
+        `<button type="button" data-chip="${escapeHtml(ch)}" class="scrap-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 text-[11px] font-semibold transition">+ ${escapeHtml(ch)}</button>`
+      ).join('');
+      document.querySelectorAll('.scrap-chip').forEach(btn => btn.addEventListener('click', () => {
+        const inp = document.getElementById('cust-scrap-note');
+        const cur = inp.value.trim();
+        inp.value = cur ? `${cur}, ${btn.dataset.chip}` : btn.dataset.chip;
+        updateWeightRulerUI();
+      }));
+
+      const gpsBadge = document.getElementById('gps-status-badge');
+      if (state.capturedGps) {
+        gpsBadge.classList.remove('hidden');
+        document.getElementById('gps-status-text').textContent = `GPS Pin Ready (${state.capturedGps.lat.toFixed(4)}, ${state.capturedGps.lng.toFixed(4)})`;
+      } else gpsBadge.classList.add('hidden');
+
+      updateWeightRulerUI();
+      renderCustomerTracker();
+      renderCustomerRateCard();
+    }
+
+    function renderCustomerTracker() {
+      const container = document.getElementById('cust-track-container');
+      const order = state.orders.find(o => o.id === state.activeCustomerOrderId) || state.orders[0];
+      if (!order) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-slate-200/80 text-center space-y-2.5"><div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center"><i data-lucide="package-search" class="w-6 h-6"></i></div><h3 class="text-sm font-extrabold text-slate-800">Abhi koi active booking nahi hai</h3><p class="text-xs text-slate-500">Book tab se apna pickup book karein — live OTP aur digital parchi yahan dikhegi.</p><button type="button" id="btn-empty-go-book" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Book Pickup Now</button></div>`;
+        const b = document.getElementById('btn-empty-go-book');
+        if (b) b.addEventListener('click', () => { state.custSubTab = 'book'; renderCustomerApp(); });
+        return;
+      }
+
+      const t = getOrderTotals(order);
+      const stepIdx = order.status === 'BOOKED' ? 1 : (order.status === 'WEIGHING' ? 2 : 3);
+      const co2 = (t.totalKg * 1.45).toFixed(1);
+      const itemsHtml = (order.weighedItems && order.weighedItems.length)
+        ? order.weighedItems.map(it => `<div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0 text-xs"><span class="font-semibold text-slate-700">${escapeHtml(it.name)} <span class="text-slate-400">(${it.kg} kg × ₹${it.buyRate})</span></span><span class="font-extrabold text-slate-900">${formatINR(it.kg * it.buyRate)}</span></div>`).join('')
+        : `<p class="text-xs text-slate-500 py-2">Pickup boy aane par digital tarazu se tolai live yahan dikhegi.</p>`;
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div><span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ref ID</span><div class="text-sm font-extrabold text-slate-900">${escapeHtml(order.code)}</div></div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${order.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : (order.status === 'WEIGHING' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')}">${order.paymentStatus === 'PENDING_DUE' ? 'PENDING DUE' : order.status}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold">
+            <div class="p-1.5 rounded-xl ${stepIdx >= 1 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'}">1. Booked</div>
+            <div class="p-1.5 rounded-xl ${stepIdx >= 2 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'}">2. Weighing</div>
+            <div class="p-1.5 rounded-xl ${stepIdx >= 3 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'}">3. Receipt</div>
+          </div>
+          ${order.status !== 'COMPLETED' ? `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
+              <div class="text-[11px] font-bold text-emerald-800 mb-2">Pickup Boy ko yeh 4-Digit Handover OTP batayein</div>
+              <div class="flex justify-center gap-2">${String(order.otp).split('').map(d => `<span class="otp-digit bg-white text-emerald-700 border border-emerald-300 shadow-xs">${d}</span>`).join('')}</div>
+            </div>
+          ` : `
+            <div class="bg-emerald-600 text-white rounded-2xl p-3.5 flex items-center justify-between">
+              <div><div class="text-[11px] text-emerald-100 font-semibold">${order.paymentStatus === 'PENDING_DUE' ? 'Payment Pending Due' : `Paid via ${escapeHtml(order.payMode || 'UPI')}`}</div><div class="text-xl font-extrabold mt-0.5">${formatINR(t.totalPayout)}</div></div>
+              <div class="text-right"><div class="text-xs font-extrabold">🌱 ${co2} kg CO₂e</div><div class="text-[10px] text-emerald-100">Scale Verified</div></div>
+            </div>
+          `}
+          <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">${escapeHtml(state.agentName.slice(0,2).toUpperCase())}</div>
+              <div><div class="text-xs font-extrabold text-slate-900">${escapeHtml(state.agentName)}</div><div class="text-[11px] text-slate-500">${escapeHtml(order.dateStr)} • ${escapeHtml(order.timeSlot)}</div></div>
+            </div>
+            <button type="button" id="btn-cust-resend-wa" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WA Alert</button>
+          </div>
+          <div class="border-t border-slate-100 pt-2.5">
+            <div class="flex items-center justify-between mb-1.5"><span class="text-xs font-extrabold text-slate-800">Digital Parchi</span><span class="text-xs font-extrabold text-emerald-700">${t.totalKg} kg • ${formatINR(t.totalPayout)}</span></div>
+            <div>${itemsHtml}</div>
+          </div>
+          ${order.status === 'COMPLETED' ? `<button type="button" id="btn-cust-share-bill" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5"><i data-lucide="receipt" class="w-4 h-4"></i> Share Digital Bill on WhatsApp</button>` : ''}
+        </div>`;
+
+      const resendBtn = document.getElementById('btn-cust-resend-wa');
+      if (resendBtn) resendBtn.addEventListener('click', () => openWhatsAppModal('Send Booking Alert to Owner', state.ownerWhatsApp, buildOwnerBookingWaMessage(order)));
+      const billBtn = document.getElementById('btn-cust-share-bill');
+      if (billBtn) billBtn.addEventListener('click', () => openWhatsAppModal('Digital Parchi on WhatsApp', order.phone, buildDigitalBillWaMessage(order)));
+    }
+
+    function renderCustomerRateCard() {
+      const cats = ['All', ...new Set(state.rates.map(r => r.category))];
+      document.getElementById('rate-cat-filters').innerHTML = cats.map(c => `<button type="button" data-rcat="${escapeHtml(c)}" class="rcat-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold transition ${c === state.rateCatFilter ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(c)}</button>`).join('');
+      document.querySelectorAll('.rcat-btn').forEach(btn => btn.addEventListener('click', () => { state.rateCatFilter = btn.dataset.rcat; renderCustomerRateCard(); }));
+
+      const filtered = state.rateCatFilter === 'All' ? state.rates : state.rates.filter(r => r.category === state.rateCatFilter);
+      document.getElementById('cust-full-rates-list').innerHTML = filtered.map(r => {
+        const qty = state.estimatorQty[r.id] || 0;
+        return `<div class="flex items-center justify-between p-2.5 rounded-xl border ${qty > 0 ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200/70 bg-slate-50/50'}"><div class="min-w-0 pr-2"><div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.name)}</div><div class="text-[11px] font-extrabold text-emerald-700">₹${r.buyRate} / kg</div></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" data-est-dec="${r.id}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100">−</button><span class="w-10 text-center text-xs font-extrabold text-slate-800">${qty} kg</span><button type="button" data-est-inc="${r.id}" class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">+</button></div></div>`;
+      }).join('');
+
+      document.querySelectorAll('[data-est-inc]').forEach(btn => btn.addEventListener('click', () => { state.estimatorQty[btn.dataset.estInc] = (state.estimatorQty[btn.dataset.estInc] || 0) + 1; renderCustomerRateCard(); }));
+      document.querySelectorAll('[data-est-dec]').forEach(btn => btn.addEventListener('click', () => { state.estimatorQty[btn.dataset.estDec] = Math.max(0, (state.estimatorQty[btn.dataset.estDec] || 0) - 1); renderCustomerRateCard(); }));
+
+      let totalKg = 0, totalAmt = 0;
+      state.rates.forEach(r => { const q = state.estimatorQty[r.id] || 0; if (q > 0) { totalKg += q; totalAmt += q * r.buyRate; } });
+      const banner = document.getElementById('estimator-banner');
+      if (totalKg > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('est-total-kg').textContent = totalKg;
+        document.getElementById('est-total-amt').textContent = formatINR(totalAmt);
+      } else banner.classList.add('hidden');
+    }
+
+    // ============ RENDER PICKUP AGENT APP ============
+    function renderAgentApp() {
+      const pending = state.orders.filter(o => o.status !== 'COMPLETED');
+      const done = state.orders.filter(o => o.status === 'COMPLETED');
+      const totalKg = state.orders.reduce((s, o) => s + getOrderTotals(o).totalKg, 0);
+
+      document.getElementById('agent-stat-pending').textContent = pending.length;
+      document.getElementById('agent-stat-done').textContent = done.length;
+      document.getElementById('agent-stat-kg').textContent = `${totalKg.toFixed(1)} kg`;
+      document.getElementById('agent-queue-count').textContent = `${state.orders.length} jobs`;
+      document.getElementById('agent-duty-dot').className = `w-2 h-2 rounded-full ${state.agentOnDuty ? 'bg-emerald-400' : 'bg-rose-400'}`;
+      document.getElementById('agent-duty-text').textContent = state.agentOnDuty ? 'ON DUTY' : 'OFFLINE';
+
+      // Multi-Stop Google Maps Route URL (from Kabadi-connect)
+      const routeBtn = document.getElementById('btn-agent-multi-route');
+      if (pending.length >= 1) {
+        const stops = pending.slice(0, 6).map(o =>
+          (o.gps && o.gps.lat) ? `${o.gps.lat},${o.gps.lng}` : `${o.address}, ${o.areaName}`
+        );
+        const dest = encodeURIComponent(stops[stops.length - 1]);
+        const waypoints = stops.length > 1 ? '&waypoints=' + stops.slice(0, -1).map(encodeURIComponent).join('|') : '';
+        routeBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${dest}${waypoints}&travelmode=driving`;
+        routeBtn.classList.remove('hidden');
+      } else {
+        routeBtn.classList.add('hidden');
+      }
+
+      if (!state.orders.some(o => o.id === state.activeAgentOrderId) && state.orders.length) {
+        state.activeAgentOrderId = (pending[0] || state.orders[0]).id;
+      }
+
+      const listEl = document.getElementById('agent-jobs-list');
+      if (!state.orders.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-4 border border-slate-200/80 text-center text-xs text-slate-500">Abhi koi pickup assigned nahi hai.</div>`;
+        document.getElementById('agent-active-console').innerHTML = '';
+        return;
+      }
+
+      listEl.innerHTML = state.orders.map(o => {
+        const active = o.id === state.activeAgentOrderId;
+        const worthTrip = (Number(o.estKg) || 15) >= 15;
+        const badge = o.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : (o.status === 'WEIGHING' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800');
+        return `
+          <button type="button" data-agent-order="${o.id}" class="agent-job-card w-full text-left p-3 rounded-2xl border transition ${active ? 'bg-white border-emerald-500 ring-2 ring-emerald-500/15' : 'bg-white border-slate-200/80 hover:border-slate-300'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(o.customerName)} • ${escapeHtml(o.areaName)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${badge}">${o.status}</span>
+            </div>
+            <div class="flex items-center justify-between mt-1">
+              <span class="text-[11px] text-slate-500 truncate">${escapeHtml(o.dateStr)} • ~${o.estKg || 15} kg</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${worthTrip ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${worthTrip ? '★ Worth the Trip' : 'Quick Stop'}</span>
+            </div>
+          </button>`;
+      }).join('');
+
+      document.querySelectorAll('.agent-job-card').forEach(btn => btn.addEventListener('click', () => { state.activeAgentOrderId = btn.dataset.agentOrder; renderAgentApp(); }));
+      renderAgentConsole();
+    }
+
+    function renderAgentConsole() {
+      const consoleEl = document.getElementById('agent-active-console');
+      const order = state.orders.find(o => o.id === state.activeAgentOrderId);
+      if (!order) { consoleEl.innerHTML = ''; return; }
+      const t = getOrderTotals(order);
+      const mapUrl = (order.gps && order.gps.mapUrl) ? order.gps.mapUrl : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address + ', ' + order.areaName)}`;
+      const weighedRows = (order.weighedItems || []).map((it, idx) => `
+        <div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-xl text-xs">
+          <span class="font-semibold text-slate-800">${escapeHtml(it.name)} — ${it.kg} kg</span>
+          <div class="flex items-center gap-2"><span class="font-extrabold text-emerald-700">${formatINR(it.kg * it.buyRate)}</span>${order.status !== 'COMPLETED' ? `<button type="button" data-del-widx="${idx}" class="text-rose-500 font-bold">✕</button>` : ''}</div>
+        </div>
+      `).join('');
+
+      consoleEl.innerHTML = `
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-slate-400">${escapeHtml(order.code)}</div>
+              <div class="text-sm font-extrabold text-slate-900">${escapeHtml(order.customerName)}</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(order.address)}</div>
+              <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Rough: ${escapeHtml(order.roughText || 'N/A')} (~${order.estKg || 15} kg)</div>
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="map" class="w-3.5 h-3.5"></i> Map</a>
+              <a href="tel:${escapeHtml(order.phone)}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5"></i> Call</a>
+            </div>
+          </div>
+
+          ${order.status === 'BOOKED' ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-amber-900">Step 1: Verify Customer OTP</span>
+                ${state.loggedInRole === 'admin' ? `<button type="button" id="btn-agent-autofill-otp" class="text-[11px] font-bold text-emerald-700 underline">Auto-Fill OTP</button>` : ''}
+              </div>
+              <div class="flex gap-2">
+                <input id="agent-otp-input" type="text" maxlength="4" inputmode="numeric" placeholder="4-digit OTP" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-extrabold tracking-widest text-center" />
+                <button type="button" id="btn-agent-verify-otp" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Verify</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${order.status === 'WEIGHING' ? `
+            <div class="space-y-2.5 border-t border-slate-100 pt-2.5">
+              <div class="text-xs font-extrabold text-slate-800">Step 2: Digital Tarazu Entry</div>
+              <div class="grid grid-cols-12 gap-1.5">
+                <select id="agent-weigh-item" class="col-span-6 px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">${state.rates.map(r => `<option value="${r.id}">${escapeHtml(r.name)} (₹${r.buyRate})</option>`).join('')}</select>
+                <input id="agent-weigh-kg" type="number" step="0.5" min="0.5" placeholder="kg" class="col-span-3 px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+                <button type="button" id="btn-agent-add-weight" class="col-span-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">+ Add</button>
+              </div>
+              <div class="space-y-1.5">${weighedRows || '<div class="text-[11px] text-slate-400">Add scrap weight above...</div>'}</div>
+              <div class="flex items-center justify-between bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">
+                <span class="text-xs font-bold text-emerald-900">Total (${t.totalKg} kg)</span>
+                <span class="text-base font-extrabold text-emerald-700">${formatINR(t.totalPayout)}</span>
+              </div>
+              <!-- Payment Settlement Mode (from KabadiWala) -->
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-complete-mode="UPI" class="btn-complete-order py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Paid UPI</button>
+                <button type="button" data-complete-mode="Cash" class="btn-complete-order py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold">Paid Cash</button>
+                <button type="button" data-complete-mode="PENDING_DUE" class="btn-complete-order py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold">Pending Due</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${order.status === 'COMPLETED' ? `
+            <div class="space-y-2 border-t border-slate-100 pt-2.5">
+              <div class="flex items-center justify-between text-xs font-bold text-emerald-800">
+                <span>${order.paymentStatus === 'PENDING_DUE' ? 'Completed (Due)' : `Paid (${order.payMode})`} • ${t.totalKg} kg</span>
+                <span>${formatINR(t.totalPayout)}</span>
+              </div>
+              <div class="space-y-1">${weighedRows}</div>
+              <button type="button" id="btn-agent-wa-bill" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"><i data-lucide="send" class="w-3.5 h-3.5"></i> Send Digital Parchi on WhatsApp</button>
+            </div>
+          ` : ''}
+        </div>`;
+
+      const autoBtn = document.getElementById('btn-agent-autofill-otp');
+      if (autoBtn) autoBtn.addEventListener('click', () => { document.getElementById('agent-otp-input').value = order.otp; });
+      const verifyBtn = document.getElementById('btn-agent-verify-otp');
+      if (verifyBtn) verifyBtn.addEventListener('click', () => {
+        if ((document.getElementById('agent-otp-input').value || '').trim() === String(order.otp)) {
+          order.status = 'WEIGHING';
+          saveState();
+          showToast('OTP Verified! Digital tolai shuru karein.');
+          renderAll();
+        } else showToast('Galat OTP! Customer se 4-digit OTP confirm karein.');
+      });
+      const addWBtn = document.getElementById('btn-agent-add-weight');
+      if (addWBtn) addWBtn.addEventListener('click', () => {
+        const rate = state.rates.find(r => r.id === document.getElementById('agent-weigh-item').value);
+        const kg = parseFloat(document.getElementById('agent-weigh-kg').value);
+        if (!rate || !kg || kg <= 0) { showToast('Sahi wazan (kg) daalein'); return; }
+        order.weighedItems = order.weighedItems || [];
+        order.weighedItems.push({ id: rate.id, name: rate.name, category: rate.category, kg, buyRate: rate.buyRate, sellRate: rate.sellRate });
+        saveState();
+        renderAll();
+      });
+      consoleEl.querySelectorAll('[data-del-widx]').forEach(b => b.addEventListener('click', () => { order.weighedItems.splice(Number(b.dataset.delWidx), 1); saveState(); renderAll(); }));
+      consoleEl.querySelectorAll('.btn-complete-order').forEach(btn => btn.addEventListener('click', () => {
+        if (!order.weighedItems || !order.weighedItems.length) { showToast('Kam se kam 1 item ka wazan add karein'); return; }
+        const mode = btn.dataset.completeMode;
+        order.status = 'COMPLETED';
+        if (mode === 'PENDING_DUE') { order.paymentStatus = 'PENDING_DUE'; }
+        else { order.paymentStatus = 'PAID'; order.payMode = mode; }
+        saveState();
+        syncOrderToGoogleSheets(order, true);
+        showToast(`Pickup ${order.code} Complete!`);
+        renderAll();
+        openWhatsAppModal('Send Digital Parchi to Customer', order.phone, buildDigitalBillWaMessage(order));
+      }));
+      const waBillBtn = document.getElementById('btn-agent-wa-bill');
+      if (waBillBtn) waBillBtn.addEventListener('click', () => openWhatsAppModal('Send Digital Parchi to Customer', order.phone, buildDigitalBillWaMessage(order)));
+      lucide.createIcons();
+    }
+
+    // ============ RENDER OWNER ADMIN PANEL ============
+    function renderAdminPanel() {
+      ['orders', 'areas', 'rates', 'sync'].forEach(t => document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', state.adminSubTab !== t));
+      document.querySelectorAll('.admin-sub-btn').forEach(btn => {
+        const active = btn.dataset.adminTab === state.adminSubTab;
+        btn.className = `admin-sub-btn px-2 py-1.5 rounded-lg text-[11px] font-bold transition ${active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-300 hover:text-white'}`;
+      });
+      const hasSheet = Boolean((state.sheetsUrl || '').trim().startsWith('https://'));
+      const badge = document.getElementById('admin-sheets-badge');
+      badge.textContent = state.serverLive ? 'VPS Live' : (hasSheet ? 'Sheets Live' : 'Local Mode');
+      badge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${hasSheet ? 'bg-emerald-500/25 text-emerald-200' : 'bg-slate-700 text-slate-200'}`;
+      const connPill = document.getElementById('sheets-conn-pill');
+      connPill.textContent = hasSheet ? 'Auto-Sync Active' : 'Not Connected';
+      connPill.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${hasSheet ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`;
+
+      renderAdminOrders();
+      renderAdminAreas();
+      renderAdminRates();
+      document.getElementById('cfg-sheets-url').value = state.sheetsUrl || '';
+      document.getElementById('cfg-admin-pin').value = state.adminPin;
+      document.getElementById('cfg-agent-pin').value = state.agentPin;
+    }
+
+    function renderAdminOrders() {
+      let totalKg = 0, totalPayout = 0, totalMandi = 0, totalDues = 0;
+      const catProfit = {};
+      state.orders.forEach(o => {
+        const t = getOrderTotals(o);
+        totalKg += t.totalKg;
+        totalPayout += t.totalPayout;
+        totalMandi += t.totalMandi;
+        if (o.paymentStatus === 'PENDING_DUE') totalDues += t.totalPayout;
+        (o.weighedItems || []).forEach(it => {
+          catProfit[it.category || 'Other'] = (catProfit[it.category || 'Other'] || 0) + (it.sellRate - it.buyRate) * it.kg;
+        });
+      });
+
+      document.getElementById('kpi-payout').textContent = formatINR(totalPayout);
+      document.getElementById('kpi-kg').textContent = `${totalKg.toFixed(1)} kg scale-weighed`;
+      document.getElementById('kpi-profit').textContent = formatINR(totalMandi - totalPayout);
+      document.getElementById('kpi-mandi').textContent = `Mandi: ${formatINR(totalMandi)}`;
+      document.getElementById('kpi-dues').textContent = formatINR(totalDues);
+      document.getElementById('kpi-co2').textContent = `${(totalKg * 1.45).toFixed(1)} kg`;
+      document.getElementById('kpi-order-count').textContent = `${state.orders.length} orders`;
+
+      const labels = Object.keys(catProfit);
+      const values = labels.map(k => Math.round(catProfit[k]));
+      const ctx = document.getElementById('admin-pnl-chart');
+      if (ctx) {
+        if (adminChart) adminChart.destroy();
+        adminChart = new Chart(ctx, {
+          type: 'bar',
+          data: { labels: labels.length ? labels : ['No Data'], datasets: [{ label: 'Net Profit (₹)', data: values.length ? values : [0], backgroundColor: ['#059669', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ec4899'], borderRadius: 8 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } } }
+        });
+      }
+
+      const listEl = document.getElementById('admin-orders-list');
+      if (!state.orders.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-4 border border-slate-200/80 text-center text-xs text-slate-500">Koi bookings nahi hain.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.orders.map(o => {
+        const t = getOrderTotals(o);
+        const isDue = o.paymentStatus === 'PENDING_DUE';
+        return `
+          <div class="bg-white p-3 rounded-2xl border ${isDue ? 'border-amber-300' : 'border-slate-200/80'} space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(o.code)} • ${escapeHtml(o.customerName)}</div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${isDue ? `<button type="button" data-settle-due="${o.id}" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 hover:bg-emerald-100 hover:text-emerald-800">Mark Paid</button>` : ''}
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${o.sheetSynced ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${o.sheetSynced ? 'Synced' : 'Local'}</span>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(o.areaName)} • ${escapeHtml(o.dateStr)} • OTP: <b>${o.otp}</b></div>
+            <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
+              <span class="font-semibold text-slate-700">${t.totalKg} kg • ${isDue ? 'Due' : 'Paid'} ${formatINR(t.totalPayout)}</span>
+              <span class="font-extrabold text-emerald-700">Profit: ${formatINR(t.netProfit)}</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('[data-settle-due]').forEach(btn => btn.addEventListener('click', () => {
+        const ord = state.orders.find(o => o.id === btn.dataset.settleDue);
+        if (ord) { ord.paymentStatus = 'PAID'; saveState(); syncOrderToGoogleSheets(ord, true); renderAll(); showToast(`Order ${ord.code} due settled!`); }
+      }));
+    }
+
+    function renderAdminAreas() {
+      document.getElementById('new-area-days-checks').innerHTML = DAY_NAMES.map((d, i) => `<label class="cursor-pointer"><input type="checkbox" value="${i}" class="new-area-day sr-only peer" ${i === 1 || i === 4 ? 'checked' : ''} /><span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white transition">${d}</span></label>`).join('');
+      document.getElementById('admin-areas-list').innerHTML = state.areas.map(a => `<div class="bg-white p-2.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2"><div><div class="text-xs font-bold text-slate-900">${escapeHtml(a.name)}</div><div class="text-[10px] text-emerald-700 font-semibold">${a.days.map(d => DAY_NAMES[d]).join(', ')}</div></div><button type="button" data-del-area="${a.id}" class="text-xs font-bold text-rose-500 hover:bg-rose-50 px-2 py-1 rounded-lg">Delete</button></div>`).join('');
+      document.querySelectorAll('[data-del-area]').forEach(b => b.addEventListener('click', () => { if (state.areas.length <= 1) return; state.areas = state.areas.filter(a => a.id !== b.dataset.delArea); saveState(); renderAll(); }));
+      document.getElementById('admin-slots-list').innerHTML = state.timeSlots.map((sl, idx) => `<div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-xl text-xs"><span class="font-semibold text-slate-800">${escapeHtml(sl)}</span><button type="button" data-del-slot="${idx}" class="text-rose-500 font-bold">✕</button></div>`).join('');
+      document.querySelectorAll('[data-del-slot]').forEach(b => b.addEventListener('click', () => { if (state.timeSlots.length <= 1) return; state.timeSlots.splice(Number(b.dataset.delSlot), 1); saveState(); renderAll(); }));
+    }
+
+    function renderAdminRates() {
+      document.getElementById('cfg-brand-name').value = state.brandName;
+      document.getElementById('cfg-agent-name').value = state.agentName;
+      document.getElementById('cfg-owner-wa').value = state.ownerWhatsApp;
+      document.getElementById('cfg-auto-wa').checked = state.autoOpenWa;
+      document.getElementById('admin-rates-list').innerHTML = state.rates.map(r => `<div class="bg-white p-2.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.name)}</div><div class="text-[10px] text-slate-400">${escapeHtml(r.category)}</div></div><div class="flex items-center gap-1.5 shrink-0"><div class="text-center"><div class="text-[9px] font-bold text-slate-400">BUY ₹</div><input type="number" step="0.5" value="${r.buyRate}" data-rate-buy="${r.id}" class="w-14 px-1.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-center" /></div><div class="text-center"><div class="text-[9px] font-bold text-slate-400">MANDI ₹</div><input type="number" step="0.5" value="${r.sellRate}" data-rate-sell="${r.id}" class="w-14 px-1.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-center" /></div><button type="button" data-del-rate="${r.id}" class="text-rose-500 font-bold px-1">✕</button></div></div>`).join('');
+      document.querySelectorAll('[data-rate-buy]').forEach(inp => inp.addEventListener('change', () => { const item = state.rates.find(r => r.id === inp.dataset.rateBuy); if (item) { item.buyRate = parseFloat(inp.value) || 0; saveState(); renderCustomerApp(); renderAdminOrders(); } }));
+      document.querySelectorAll('[data-rate-sell]').forEach(inp => inp.addEventListener('change', () => { const item = state.rates.find(r => r.id === inp.dataset.rateSell); if (item) { item.sellRate = parseFloat(inp.value) || 0; saveState(); renderAdminOrders(); } }));
+      document.querySelectorAll('[data-del-rate]').forEach(b => b.addEventListener('click', () => { state.rates = state.rates.filter(r => r.id !== b.dataset.delRate); saveState(); renderAll(); }));
+    }
+
+    function renderAll() {
+      renderLayout();
+      renderCustomerApp();
+      renderAgentApp();
+      renderAdminPanel();
+      lucide.createIcons();
+    }
+
+    function exportOrdersCsv() {
+      if (!state.orders.length) { showToast('Export karne ke liye koi orders nahi hain'); return; }
+      const headers = ['Order ID', 'Status', 'Payment Status', 'Customer Name', 'Mobile', 'Area', 'Address', 'GPS Link', 'Slot Date', 'Time Slot', 'OTP', 'Pay Mode', 'Rough Scrap', 'Weighed Items', 'Total Kg', 'Customer Payout (INR)', 'Mandi Value (INR)', 'Net Profit (INR)'];
+      const rows = state.orders.map(o => {
+        const t = getOrderTotals(o);
+        return [o.code, o.status, o.paymentStatus || 'UNPAID', o.customerName, o.phone, o.areaName, o.address, (o.gps && o.gps.mapUrl) ? o.gps.mapUrl : '', o.dateStr, o.timeSlot, o.otp, o.payMode || 'UPI', o.roughText || '', t.weighedSummary, t.totalKg, t.totalPayout, t.totalMandi, t.netProfit].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `KabadiPro_Bookings_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Excel (.csv) file download ho gayi!');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.view-tab-btn').forEach(btn => btn.addEventListener('click', () => { if (state.loggedInRole !== 'admin') return; state.viewMode = btn.dataset.view; renderAll(); }));
+      document.getElementById('btn-owner-logout').addEventListener('click', logoutToCustomer);
+      document.getElementById('btn-agent-logout').addEventListener('click', logoutToCustomer);
+      document.getElementById('btn-footer-staff-login').addEventListener('click', openStaffPinLogin);
+      document.getElementById('btn-pin-cancel').addEventListener('click', () => document.getElementById('pin-modal').classList.add('hidden'));
+
+      document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+        state.lang = state.lang === 'en' ? 'hi' : 'en';
+        saveState();
+        renderCustomerApp();
+        lucide.createIcons();
+      });
+
+      document.getElementById('cust-weight-slider').addEventListener('input', (e) => {
+        state.sliderKg = Number(e.target.value);
+        updateWeightRulerUI();
+      });
+      document.getElementById('cust-scrap-note').addEventListener('input', updateWeightRulerUI);
+
+      document.querySelectorAll('[data-cust-tab]').forEach(btn => btn.addEventListener('click', () => { state.custSubTab = btn.dataset.custTab; renderCustomerApp(); lucide.createIcons(); }));
+      document.querySelectorAll('.admin-sub-btn').forEach(btn => btn.addEventListener('click', () => { state.adminSubTab = btn.dataset.adminTab; renderAdminPanel(); lucide.createIcons(); }));
+      document.getElementById('cust-area').addEventListener('change', (e) => { state.selectedAreaId = e.target.value; saveState(); renderCustomerApp(); });
+
+      document.getElementById('btn-auto-gps').addEventListener('click', () => {
+        if (!navigator.geolocation) { state.capturedGps = { lat: 30.3398, lng: 76.8420, mapUrl: 'https://maps.google.com/?q=30.3398,76.8420' }; showToast('Ambala GPS Pin set!'); renderCustomerApp(); return; }
+        showToast('GPS fetch ho rahi hai...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => { state.capturedGps = { lat: pos.coords.latitude, lng: pos.coords.longitude, mapUrl: `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}` }; showToast('Live GPS capture ho gayi!'); renderCustomerApp(); },
+          () => { state.capturedGps = { lat: 30.3398, lng: 76.8420, mapUrl: 'https://maps.google.com/?q=30.3398,76.8420' }; showToast('Ambala sample GPS pin set'); renderCustomerApp(); },
+          { timeout: 6000 }
+        );
+      });
+      document.getElementById('btn-clear-gps').addEventListener('click', () => { state.capturedGps = null; renderCustomerApp(); });
+
+      document.getElementById('btn-voice-scrap').addEventListener('click', () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { showToast('Voice input supported nahi — type ya chips use karein'); return; }
+        const rec = new SR();
+        rec.lang = 'hi-IN';
+        document.getElementById('voice-btn-label').textContent = 'Sun raha hoon...';
+        rec.onresult = (ev) => {
+          const inp = document.getElementById('cust-scrap-note');
+          inp.value = inp.value ? `${inp.value}, ${ev.results[0][0].transcript}` : ev.results[0][0].transcript;
+          document.getElementById('voice-btn-label').textContent = 'Bolkar Likhein';
+          updateWeightRulerUI();
+          showToast('Voice note add ho gaya!');
+        };
+        rec.onerror = () => { document.getElementById('voice-btn-label').textContent = 'Bolkar Likhein'; };
+        rec.start();
+      });
+
+      document.getElementById('customer-booking-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('cust-name').value.trim();
+        const phone = document.getElementById('cust-phone').value.trim();
+        const address = document.getElementById('cust-address').value.trim();
+        const roughText = document.getElementById('cust-scrap-note').value.trim();
+        const payModeEl = document.querySelector('input[name="cust-pay-mode"]:checked');
+        const area = state.areas.find(a => a.id === state.selectedAreaId) || state.areas[0];
+        if (!name || !phone || !address) { showToast('Naam, mobile aur pata zaroori hai'); return; }
+
+        const otp = String(Math.floor(1000 + Math.random() * 9000));
+        const code = 'KP-' + String(Math.floor(100 + Math.random() * 900));
+        const newOrder = {
+          id: 'ord_' + Date.now(), code, status: 'BOOKED', paymentStatus: 'UNPAID',
+          customerName: name, phone, areaId: area.id, areaName: area.name, address,
+          gps: state.capturedGps ? { ...state.capturedGps } : null,
+          dateStr: state.selectedDateStr, timeSlot: state.selectedTimeSlot,
+          estKg: state.sliderKg, roughText: roughText || 'Household Scrap',
+          payMode: payModeEl ? payModeEl.value : 'UPI', otp, weighedItems: [], sheetSynced: false
+        };
+        state.orders.unshift(newOrder);
+        state.activeCustomerOrderId = newOrder.id;
+        state.activeAgentOrderId = newOrder.id;
+        state.custSubTab = 'track';
+        saveState();
+        syncOrderToGoogleSheets(newOrder, true);
+        renderAll();
+        showToast(`Booking ${code} confirm! OTP: ${otp}`);
+        if (state.autoOpenWa) openWhatsAppModal('Owner WhatsApp Booking Alert', state.ownerWhatsApp, buildOwnerBookingWaMessage(newOrder));
+      });
+
+      document.getElementById('btn-reset-estimator').addEventListener('click', () => { state.estimatorQty = {}; renderCustomerRateCard(); });
+      document.getElementById('btn-use-estimate-book').addEventListener('click', () => {
+        const parts = state.rates.filter(r => (state.estimatorQty[r.id] || 0) > 0).map(r => `${r.name} ~${state.estimatorQty[r.id]}kg`);
+        const sumKg = state.rates.reduce((s, r) => s + (state.estimatorQty[r.id] || 0), 0);
+        document.getElementById('cust-scrap-note').value = parts.join(', ');
+        if (sumKg > 0) { state.sliderKg = Math.min(100, Math.max(3, sumKg)); document.getElementById('cust-weight-slider').value = state.sliderKg; }
+        state.custSubTab = 'book';
+        renderCustomerApp();
+        showToast('Estimate booking form mein bhar diya!');
+      });
+
+      document.getElementById('btn-cust-call-wa').addEventListener('click', () => openWhatsAppModal(`Chat with ${state.brandName}`, state.ownerWhatsApp, `Namaste ${state.brandName}! Mujhe scrap pickup ke baare mein jaankari chahiye.`));
+      document.getElementById('btn-agent-duty-toggle').addEventListener('click', () => { state.agentOnDuty = !state.agentOnDuty; saveState(); renderAgentApp(); });
+
+      document.getElementById('btn-quick-demo').addEventListener('click', () => {
+        const otp = String(Math.floor(1000 + Math.random() * 9000));
+        const code = 'KP-' + String(Math.floor(100 + Math.random() * 900));
+        const demoOrd = {
+          id: 'ord_' + Date.now(), code, status: 'BOOKED', paymentStatus: 'UNPAID',
+          customerName: 'Vikram Mehta', phone: '9812345678', areaId: 'mahesh_nagar', areaName: 'Mahesh Nagar',
+          address: 'H.No 142, Near Hanuman Mandir, Mahesh Nagar, Ambala Cantt',
+          gps: { lat: 30.3398, lng: 76.8420, mapUrl: 'https://maps.google.com/?q=30.3398,76.8420' },
+          dateStr: state.selectedDateStr || 'Tomorrow', timeSlot: state.timeSlots[0],
+          estKg: 30, roughText: '18 kg Akhbar, 12 kg Loha, 1 Inverter Battery',
+          payMode: 'UPI', otp, weighedItems: [], sheetSynced: false
+        };
+        state.orders.unshift(demoOrd);
+        state.activeCustomerOrderId = demoOrd.id;
+        state.activeAgentOrderId = demoOrd.id;
+        state.custSubTab = 'track';
+        saveState();
+        renderAll();
+        showToast(`Demo booking ${code} ready! Agent mein Auto-Fill OTP try karein.`);
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', exportOrdersCsv);
+      document.getElementById('btn-clear-all-orders').addEventListener('click', () => { state.orders = []; state.activeCustomerOrderId = null; state.activeAgentOrderId = null; saveState(); renderAll(); showToast('Local bookings clear ho gayin'); });
+      document.getElementById('btn-sync-all-sheets').addEventListener('click', async () => {
+        if (!(state.sheetsUrl || '').trim().startsWith('https://')) { state.adminSubTab = 'sync'; renderAdminPanel(); showToast('Pehle Sheets tab mein Web App URL save karein'); return; }
+        let cnt = 0;
+        for (const o of state.orders) { if (await syncOrderToGoogleSheets(o, true)) cnt++; }
+        showToast(`${cnt} bookings Google Sheet par sync ho gayin!`);
+      });
+
+      document.getElementById('form-add-area').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-area-name').value.trim();
+        const days = Array.from(document.querySelectorAll('.new-area-day:checked')).map(c => Number(c.value));
+        if (!name || !days.length) return;
+        state.areas.push({ id: 'area_' + Date.now(), name, days });
+        document.getElementById('new-area-name').value = '';
+        saveState(); renderAll(); pushConfigToServer(); showToast(`${name} add ho gaya!`);
+      });
+
+      document.getElementById('form-add-slot').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const label = document.getElementById('new-slot-label').value.trim();
+        if (!label) return;
+        state.timeSlots.push(label);
+        document.getElementById('new-slot-label').value = '';
+        saveState(); renderAll(); showToast('Slot add ho gaya!');
+      });
+
+      document.getElementById('btn-save-biz-cfg').addEventListener('click', () => {
+        state.brandName = document.getElementById('cfg-brand-name').value.trim() || 'KabadiPro';
+        state.agentName = document.getElementById('cfg-agent-name').value.trim() || 'Sonu Kumar';
+        state.ownerWhatsApp = document.getElementById('cfg-owner-wa').value.trim() || '917206451307';
+        state.autoOpenWa = document.getElementById('cfg-auto-wa').checked;
+        saveState(); renderAll(); pushConfigToServer(); showToast('Business settings save ho gayin!');
+      });
+      document.getElementById('cfg-auto-wa').addEventListener('change', (e) => { state.autoOpenWa = e.target.checked; saveState(); });
+
+      document.getElementById('btn-share-rates-wa').addEventListener('click', () => {
+        const lines = state.rates.map(r => `• ${r.name}: *₹${r.buyRate}/kg*`).join('\n');
+        openWhatsAppModal('Broadcast Rates on WhatsApp', state.ownerWhatsApp, `♻️ *Aaj ke Live Scrap Rates — ${state.brandName}*\n━━━━━━━━━━━━━━━━━━\n${lines}\n\n📲 Free Pickup Book Karein: ${getBaseUrl()}`);
+      });
+
+      document.getElementById('form-add-rate').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-rate-name').value.trim();
+        const category = document.getElementById('new-rate-cat').value;
+        const buyRate = parseFloat(document.getElementById('new-rate-buy').value);
+        const sellRate = parseFloat(document.getElementById('new-rate-sell').value);
+        if (!name || isNaN(buyRate) || isNaN(sellRate)) return;
+        state.rates.unshift({ id: 'rate_' + Date.now(), name, category, buyRate, sellRate });
+        e.target.reset(); saveState(); renderAll(); pushConfigToServer(); showToast(`${name} add ho gaya!`);
+      });
+
+      document.getElementById('btn-save-sheets').addEventListener('click', async () => {
+        const url = document.getElementById('cfg-sheets-url').value.trim();
+        state.sheetsUrl = url; saveState(); renderAdminPanel();
+        if (!url) { showToast('Local Mode active'); return; }
+        if (!url.startsWith('https://')) { showToast('Valid https:// URL daalein'); return; }
+        try {
+          await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ code: 'TEST-PING', status: 'CONNECTED', customerName: state.brandName, phone: state.ownerWhatsApp, areaName: 'Setup Test', address: 'Auto-Sync Verified' }) });
+          showToast('Google Sheets connect ho gaya! Test row bhej di hai.');
+        } catch (e) { showToast('URL saved!'); }
+      });
+
+      document.getElementById('btn-pull-rates-sheet').addEventListener('click', () => pullLiveRatesFromSheet(false));
+      document.getElementById('btn-copy-gs-script').addEventListener('click', () => copyText(GS_FULL_SCRIPT, 'Full Apps Script (doGet + doPost) copy ho gaya!'));
+      document.getElementById('btn-save-pins').addEventListener('click', () => {
+        const aPin = document.getElementById('cfg-admin-pin').value.trim();
+        const gPin = document.getElementById('cfg-agent-pin').value.trim();
+        if (aPin.length === 4) state.adminPin = aPin;
+        if (gPin.length === 4) state.agentPin = gPin;
+        saveState(); showToast('PINs update ho gaye!');
+      });
+
+      document.getElementById('btn-close-wa-modal').addEventListener('click', () => document.getElementById('wa-modal').classList.add('hidden'));
+      document.getElementById('btn-wa-copy-msg').addEventListener('click', () => copyText(state.currentWaText, 'WhatsApp message copy ho gaya!'));
+      document.getElementById('btn-wa-copy-link').addEventListener('click', () => copyText(state.currentWaUrl, 'WhatsApp link copy ho gaya!'));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      buildPinKeypad();
+      bindEvents();
+      renderAll();
+      initLiveServerSync();
+      if ((state.sheetsUrl || '').trim().startsWith('https://')) {
+        pullLiveRatesFromSheet(true);
+      }
+    });
+  </script>
+</body>
+</html>

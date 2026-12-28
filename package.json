@@ -1,0 +1,12 @@
+{
+  "name": "kabadipro-pro-server",
+  "version": "4.0.0",
+  "description": "KabadiPro — Zero-dependency Self-Hosted Multi-Device Scrap Pickup Server (Customer + Agent + Owner Admin)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
